@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Simulasi Kredit & Angsuran</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .shadow-soft { box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen p-4 md:p-10">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="mb-12">
+            <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
+                Financial <span class="text-indigo-600">Planner</span>
+            </h1>
+            <p class="text-slate-500 mt-2 text-lg">Simulasi angsuran transparan untuk perencanaan kredit yang lebih cerdas.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Input Section -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="bg-white p-7 rounded-3xl border border-slate-200 shadow-soft">
+                    <h2 class="text-xl font-bold mb-6 text-slate-800">Parameter Kredit</h2>
+                    
+                    <div class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 mb-2">Plafond (Jumlah Pinjaman)</label>
+                            <div class="relative group">
+                                <span class="absolute left-4 top-3.5 text-slate-400 font-medium transition-colors group-focus-within:text-indigo-600">Rp</span>
+                                <input type="text" id="loanAmount" value="100.000.000" oninput="formatInput(this)" 
+                                    class="w-full pl-12 p-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none font-semibold text-lg transition-all">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-600 mb-2">Bunga (%/Thn)</label>
+                                <input type="number" id="interestRate" value="10" step="0.1" 
+                                    class="w-full p-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-600 mb-2">Tenor (Bulan)</label>
+                                <input type="number" id="tenure" value="12" 
+                                    class="w-full p-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none font-semibold">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-600 mb-2">Metode Perhitungan</label>
+                            <select id="calcType" class="w-full p-3.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none bg-white font-medium cursor-pointer">
+                                <option value="annuity">Anuitas (Angsuran Tetap)</option>
+                                <option value="flat">Flat (Bunga Tetap)</option>
+                            </select>
+                        </div>
+
+                        <button onclick="calculate()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-indigo-100 active:scale-95">
+                            Hitung Simulasi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result Section -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-indigo-600 p-6 rounded-3xl shadow-lg text-white">
+                        <p class="text-xs font-bold uppercase tracking-widest opacity-80 mb-2">Angsuran / Bulan</p>
+                        <h3 id="monthlyPayment" class="text-2xl font-bold">Rp 0</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-soft">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Total Bunga</p>
+                        <h3 id="totalInterest" class="text-2xl font-bold text-indigo-600">Rp 0</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-soft">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Total Pengembalian</p>
+                        <h3 id="totalPayment" class="text-2xl font-bold text-slate-800">Rp 0</h3>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-soft overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                        <h4 class="font-bold text-slate-800 text-lg">Jadwal Amortisasi</h4>
+                        <span id="loanRemark" class="text-xs font-semibold bg-indigo-50 text-indigo-600 px-4 py-1.5 rounded-full uppercase"></span>
+                    </div>
+                    <div class="overflow-x-auto max-h-[500px]">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 z-10">
+                                <tr>
+                                    <th class="p-4 text-xs font-bold text-slate-400 uppercase text-center">Bulan</th>
+                                    <th class="p-4 text-xs font-bold text-slate-400 uppercase text-right">Pokok</th>
+                                    <th class="p-4 text-xs font-bold text-slate-400 uppercase text-right">Bunga</th>
+                                    <th class="p-4 text-xs font-bold text-slate-400 uppercase text-right">Total Angsuran</th>
+                                    <th class="p-4 text-xs font-bold text-slate-400 uppercase text-right">Sisa Hutang</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scheduleBody" class="divide-y divide-slate-100">
+                                <!-- Data rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-12 text-center text-slate-400 text-sm max-w-2xl mx-auto leading-relaxed">
+            Penting: Simulasi ini merupakan estimasi matematis. Biaya provisi, administrasi, dan asuransi belum termasuk dalam perhitungan ini.
+        </footer>
+    </div>
+
+    <script>
+        const formatRupiah = (num) => {
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        };
+
+        function formatInput(input) {
+            let value = input.value.replace(/[^0-9]/g, '');
+            if (value !== "") {
+                input.value = parseInt(value).toLocaleString('id-ID');
+            } else {
+                input.value = "";
+            }
+        }
+
+        function calculate() {
+            const rawP = document.getElementById('loanAmount').value.replace(/\./g, '');
+            const P = parseFloat(rawP);
+            const rYearly = parseFloat(document.getElementById('interestRate').value);
+            const n = parseInt(document.getElementById('tenure').value);
+            const type = document.getElementById('calcType').value;
+
+            if (isNaN(P) || isNaN(rYearly) || isNaN(n) || P <= 0 || n <= 0) return;
+
+            const rMonthly = (rYearly / 100) / 12;
+            let schedule = [];
+            let totalInterest = 0;
+            let monthlyTotal = 0;
+
+            if (type === 'flat') {
+                const interestMonthly = P * (rYearly / 100 / 12);
+                const principalMonthly = P / n;
+                monthlyTotal = principalMonthly + interestMonthly;
+                let remainingBalance = P;
+
+                for (let i = 1; i <= n; i++) {
+                    remainingBalance -= principalMonthly;
+                    schedule.push({
+                        month: i,
+                        principal: principalMonthly,
+                        interest: interestMonthly,
+                        total: monthlyTotal,
+                        remaining: Math.max(0, remainingBalance)
+                    });
+                    totalInterest += interestMonthly;
+                }
+                document.getElementById('loanRemark').innerText = "Metode Flat";
+            } else {
+                monthlyTotal = P * (rMonthly * Math.pow(1 + rMonthly, n)) / (Math.pow(1 + rMonthly, n) - 1);
+                let remainingBalance = P;
+
+                for (let i = 1; i <= n; i++) {
+                    const interestThisMonth = remainingBalance * rMonthly;
+                    const principalThisMonth = monthlyTotal - interestThisMonth;
+                    remainingBalance -= principalThisMonth;
+                    
+                    schedule.push({
+                        month: i,
+                        principal: principalThisMonth,
+                        interest: interestThisMonth,
+                        total: monthlyTotal,
+                        remaining: Math.max(0, remainingBalance)
+                    });
+                    totalInterest += interestThisMonth;
+                }
+                document.getElementById('loanRemark').innerText = "Metode Anuitas";
+            }
+
+            // Update UI
+            document.getElementById('monthlyPayment').innerText = formatRupiah(monthlyTotal);
+            document.getElementById('totalInterest').innerText = formatRupiah(totalInterest);
+            document.getElementById('totalPayment').innerText = formatRupiah(P + totalInterest);
+
+            const tbody = document.getElementById('scheduleBody');
+            tbody.innerHTML = '';
+            schedule.forEach(item => {
+                const row = `
+                    <tr class="hover:bg-slate-50/50 transition-colors">
+                        <td class="p-4 text-center font-bold text-slate-400">${item.month}</td>
+                        <td class="p-4 text-right text-slate-600 font-medium">${formatRupiah(item.principal)}</td>
+                        <td class="p-4 text-right text-indigo-500 font-medium">${formatRupiah(item.interest)}</td>
+                        <td class="p-4 text-right font-bold text-slate-800">${formatRupiah(item.total)}</td>
+                        <td class="p-4 text-right text-slate-400 font-mono text-xs">${formatRupiah(item.remaining)}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        window.onload = calculate;
+    </script>
+</body>
+</html>
